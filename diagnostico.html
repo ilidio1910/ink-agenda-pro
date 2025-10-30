@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico Google Calendar API</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .status { margin: 10px 0; padding: 15px; border-radius: 5px; border-left: 4px solid; }
+        .success { background: #d4edda; color: #155724; border-color: #28a745; }
+        .error { background: #f8d7da; color: #721c24; border-color: #dc3545; }
+        .warning { background: #fff3cd; color: #856404; border-color: #ffc107; }
+        .info { background: #d1ecf1; color: #0c5460; border-color: #17a2b8; }
+        .step { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .step h3 { margin-top: 0; color: #333; }
+        button { margin: 5px; padding: 10px 15px; cursor: pointer; border: none; border-radius: 3px; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-warning { background: #ffc107; color: black; }
+        .btn-danger { background: #dc3545; color: white; }
+        .log { background: #f8f9fa; padding: 10px; border-radius: 3px; font-family: monospace; font-size: 12px; max-height: 200px; overflow-y: auto; }
+        .credentials { background: #f8f9fa; padding: 10px; border-radius: 3px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Diagnóstico Completo - Google Calendar API</h1>
+
+    <div id="overall-status" class="status info">
+        <strong>Status Geral:</strong> Executando diagnóstico...
+    </div>
+
+    <div class="step">
+        <h3>📋 Etapa 1: Verificação de Credenciais</h3>
+        <div id="credentials-status" class="status info">Verificando...</div>
+        <div id="credentials-display" class="credentials"></div>
+        <button onclick="checkCredentials()" class="btn-primary">Verificar Credenciais</button>
+    </div>
+
+    <div class="step">
+        <h3>🌐 Etapa 2: Carregamento da API do Google</h3>
+        <div id="api-status" class="status info">Aguardando...</div>
+        <button onclick="checkGoogleAPI()" class="btn-primary">Testar API</button>
+    </div>
+
+    <div class="step">
+        <h3>🔐 Etapa 3: Inicialização do OAuth</h3>
+        <div id="oauth-status" class="status info">Aguardando...</div>
+        <button onclick="checkOAuth()" class="btn-warning">Inicializar OAuth</button>
+        <button onclick="authenticate()" class="btn-success">Autenticar</button>
+    </div>
+
+    <div class="step">
+        <h3>📅 Etapa 4: Acesso ao Google Calendar</h3>
+        <div id="calendar-status" class="status info">Aguardando autenticação...</div>
+        <button onclick="checkCalendarAccess()" class="btn-primary">Testar Calendar</button>
+        <button onclick="createTestEvent()" class="btn-success">Criar Evento de Teste</button>
+    </div>
+
+    <div class="step">
+        <h3>📝 Log de Diagnóstico</h3>
+        <div id="log" class="log"></div>
+        <button onclick="clearLog()" class="btn-danger">Limpar Log</button>
+    </div>
+
+    <div class="step">
+        <h3>🔧 Soluções Rápidas</h3>
+        <ul>
+            <li><strong>Erro "invalid_client":</strong> Verifique se o Client ID está correto</li>
+            <li><strong>Erro "access_denied":</strong> Verifique os escopos no Google Cloud Console</li>
+            <li><strong>Erro "redirect_uri_mismatch":</strong> Adicione http://localhost:8080 aos URIs autorizados</li>
+            <li><strong>Erro "API has not been used":</strong> Ative a Google Calendar API no projeto</li>
+        </ul>
+        <a href="README.md" target="_blank" class="btn-primary">Ver Instruções Completas</a>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="https://apis.google.com/js/api.js"></script>
+    <script>
+        let logElement = document.getElementById('log');
+        let currentStep = 0;
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${message}\n`;
+            logElement.textContent += logEntry;
+            logElement.scrollTop = logElement.scrollHeight;
+
+            // Também mostrar no console
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        function clearLog() {
+            logElement.textContent = '';
+        }
+
+        function updateStatus(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `status ${type}`;
+            log(`${elementId}: ${message}`, type);
+        }
+
+        function updateOverallStatus(message, type = 'info') {
+            updateStatus('overall-status', message, type);
+        }
+
+        function checkCredentials() {
+            log('Verificando credenciais...', 'info');
+
+            try {
+                if (typeof GOOGLE_CONFIG === 'undefined') {
+                    updateStatus('credentials-status', '❌ GOOGLE_CONFIG não definido', 'error');
+                    return false;
+                }
+
+                const hasApiKey = GOOGLE_CONFIG.API_KEY && GOOGLE_CONFIG.API_KEY !== 'YOUR_API_KEY_HERE';
+                const hasClientId = GOOGLE_CONFIG.CLIENT_ID && GOOGLE_CONFIG.CLIENT_ID !== 'YOUR_CLIENT_ID_HERE';
+
+                document.getElementById('credentials-display').innerHTML = `
+                    <strong>API Key:</strong> ${hasApiKey ? '✅ Configurada' : '❌ Não configurada'}<br>
+                    <strong>Client ID:</strong> ${hasClientId ? '✅ Configurado' : '❌ Não configurado'}<br>
+                    <strong>API Key Preview:</strong> ${GOOGLE_CONFIG.API_KEY ? GOOGLE_CONFIG.API_KEY.substring(0, 20) + '...' : 'N/A'}<br>
+                    <strong>Client ID Preview:</strong> ${GOOGLE_CONFIG.CLIENT_ID ? GOOGLE_CONFIG.CLIENT_ID.substring(0, 20) + '...' : 'N/A'}
+                `;
+
+                if (hasApiKey && hasClientId) {
+                    updateStatus('credentials-status', '✅ Credenciais configuradas corretamente', 'success');
+                    return true;
+                } else {
+                    updateStatus('credentials-status', '❌ Credenciais incompletas', 'error');
+                    return false;
+                }
+            } catch (error) {
+                updateStatus('credentials-status', `❌ Erro: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        function checkGoogleAPI() {
+            log('Verificando carregamento da API do Google...', 'info');
+
+            if (typeof gapi === 'undefined') {
+                updateStatus('api-status', '❌ API do Google não carregada', 'error');
+                return false;
+            }
+
+            updateStatus('api-status', '✅ API do Google carregada com sucesso', 'success');
+            log(`Versão da API: ${gapi?.config?.version || 'Desconhecida'}`, 'info');
+            return true;
+        }
+
+        function checkOAuth() {
+            log('Inicializando OAuth...', 'info');
+
+            if (typeof gapi === 'undefined') {
+                updateStatus('oauth-status', '❌ API do Google não carregada', 'error');
+                return false;
+            }
+
+            if (!checkCredentials()) {
+                updateStatus('oauth-status', '❌ Credenciais inválidas', 'error');
+                return false;
+            }
+
+            updateStatus('oauth-status', '🔄 Inicializando cliente OAuth...', 'warning');
+
+            gapi.load('client:auth2', function() {
+                log('Cliente OAuth carregado, inicializando...', 'info');
+
+                gapi.client.init({
+                    apiKey: GOOGLE_CONFIG.API_KEY,
+                    clientId: GOOGLE_CONFIG.CLIENT_ID,
+                    discoveryDocs: ["https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest"],
+                    scope: "https://www.googleapis.com/auth/calendar.events"
+                }).then(function() {
+                    log('Cliente OAuth inicializado com sucesso', 'success');
+                    updateStatus('oauth-status', '✅ OAuth inicializado com sucesso', 'success');
+
+                    // Verificar status de autenticação
+                    const authInstance = gapi.auth2.getAuthInstance();
+                    const isSignedIn = authInstance.isSignedIn.get();
+                    log(`Status de autenticação: ${isSignedIn ? 'Conectado' : 'Não conectado'}`, isSignedIn ? 'success' : 'info');
+
+                }).catch(function(error) {
+                    log(`Erro na inicialização OAuth: ${error.details || error.message}`, 'error');
+                    updateStatus('oauth-status', `❌ Erro OAuth: ${error.details || error.message}`, 'error');
+                });
+            });
+        }
+
+        function authenticate() {
+            log('Tentando autenticação...', 'info');
+
+            if (typeof gapi === 'undefined' || !gapi.auth2) {
+                updateStatus('oauth-status', '❌ OAuth não inicializado', 'error');
+                return;
+            }
+
+            const authInstance = gapi.auth2.getAuthInstance();
+            if (authInstance.isSignedIn.get()) {
+                log('Usuário já está conectado, desconectando...', 'info');
+                authInstance.signOut();
+                updateStatus('oauth-status', '🔄 Usuário desconectado', 'warning');
+            } else {
+                log('Solicitando autenticação...', 'info');
+                authInstance.signIn().then(function() {
+                    log('Autenticação bem-sucedida!', 'success');
+                    updateStatus('oauth-status', '✅ Autenticação realizada com sucesso', 'success');
+                }).catch(function(error) {
+                    log(`Erro na autenticação: ${error.error || error.message}`, 'error');
+                    updateStatus('oauth-status', `❌ Erro na autenticação: ${error.error || error.message}`, 'error');
+                });
+            }
+        }
+
+        function checkCalendarAccess() {
+            log('Testando acesso ao Google Calendar...', 'info');
+
+            if (typeof gapi === 'undefined' || !gapi.client.calendar) {
+                updateStatus('calendar-status', '❌ API do Calendar não inicializada', 'error');
+                return;
+            }
+
+            const authInstance = gapi.auth2.getAuthInstance();
+            if (!authInstance.isSignedIn.get()) {
+                updateStatus('calendar-status', '❌ Usuário não autenticado', 'error');
+                return;
+            }
+
+            updateStatus('calendar-status', '🔄 Carregando eventos...', 'warning');
+
+            gapi.client.calendar.events.list({
+                'calendarId': 'primary',
+                'timeMin': new Date().toISOString(),
+                'showDeleted': false,
+                'singleEvents': true,
+                'maxResults': 5,
+                'orderBy': 'startTime'
+            }).then(function(response) {
+                const events = response.result.items;
+                log(`Encontrados ${events.length} eventos futuros`, 'success');
+                updateStatus('calendar-status', `✅ Acesso ao Calendar OK! ${events.length} eventos encontrados`, 'success');
+            }).catch(function(error) {
+                log(`Erro no acesso ao Calendar: ${error.result?.error?.message || error.message}`, 'error');
+                updateStatus('calendar-status', `❌ Erro no Calendar: ${error.result?.error?.message || error.message}`, 'error');
+            });
+        }
+
+        function createTestEvent() {
+            log('Criando evento de teste...', 'info');
+
+            if (typeof gapi === 'undefined' || !gapi.client.calendar) {
+                updateStatus('calendar-status', '❌ API do Calendar não inicializada', 'error');
+                return;
+            }
+
+            const authInstance = gapi.auth2.getAuthInstance();
+            if (!authInstance.isSignedIn.get()) {
+                updateStatus('calendar-status', '❌ Usuário não autenticado', 'error');
+                return;
+            }
+
+            const testEvent = {
+                'summary': '🧪 Teste - Ink Agenda Pro',
+                'description': 'Este é um evento de teste criado pela aplicação Ink Agenda Pro',
+                'start': {
+                    'dateTime': new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // Amanhã
+                    'timeZone': 'America/Sao_Paulo'
+                },
+                'end': {
+                    'dateTime': new Date(Date.now() + 25 * 60 * 60 * 1000).toISOString(), // 1 hora depois
+                    'timeZone': 'America/Sao_Paulo'
+                },
+                'reminders': {
+                    'useDefault': true
+                }
+            };
+
+            updateStatus('calendar-status', '🔄 Criando evento de teste...', 'warning');
+
+            gapi.client.calendar.events.insert({
+                'calendarId': 'primary',
+                'resource': testEvent
+            }).then(function(response) {
+                log('Evento de teste criado com sucesso!', 'success');
+                updateStatus('calendar-status', '✅ Evento de teste criado! Verifique seu Google Calendar', 'success');
+            }).catch(function(error) {
+                log(`Erro ao criar evento: ${error.result?.error?.message || error.message}`, 'error');
+                updateStatus('calendar-status', `❌ Erro ao criar evento: ${error.result?.error?.message || error.message}`, 'error');
+            });
+        }
+
+        // Inicialização automática
+        window.onload = function() {
+            log('Página carregada, iniciando diagnóstico automático...', 'info');
+            updateOverallStatus('Diagnóstico iniciado automaticamente', 'info');
+
+            // Executar verificações básicas
+            setTimeout(() => {
+                checkCredentials();
+            }, 500);
+        };
+    </script>
+</body>
+</html>

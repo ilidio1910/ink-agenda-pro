@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Google Calendar API</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .status { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        button { margin: 5px; padding: 10px 15px; cursor: pointer; }
+        .button-container { margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Teste da Integração Google Calendar</h1>
+
+    <div id="status" class="status info">Inicializando teste...</div>
+    <div class="button-container">
+    <div style="margin: 20px 0;">
+        <button onclick="testConfig()">1. Testar Configurações</button>
+        <button onclick="testGoogleAPI()">2. Testar Carregamento da API</button>
+        <button onclick="testAuth()">3. Testar Autenticação</button>
+        <button onclick="testCalendarAccess()">4. Testar Acesso ao Calendar</button>
+    </div>
+
+    <div id="results"></div>
+
+    <script src="js/config.js"></script>
+    <script src="https://apis.google.com/js/api.js"></script>
+    <script>
+        let resultsDiv = document.getElementById('results');
+
+        function updateStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+
+        function addResult(title, content, type = 'info') {
+            const resultDiv = document.createElement('div');
+            resultDiv.innerHTML = `<h3>${title}</h3><pre style="background: #f8f9fa; padding: 10px; border-radius: 3px;">${content}</pre>`;
+            resultDiv.className = `status ${type}`;
+            resultsDiv.appendChild(resultDiv);
+        }
+
+        function testConfig() {
+            updateStatus('Testando configurações...', 'info');
+
+            const hasApiKey = GOOGLE_CONFIG.API_KEY && GOOGLE_CONFIG.API_KEY !== 'YOUR_API_KEY_HERE';
+            const hasClientId = GOOGLE_CONFIG.CLIENT_ID && GOOGLE_CONFIG.CLIENT_ID !== 'YOUR_CLIENT_ID_HERE';
+
+            let result = '';
+            result += `API Key: ${hasApiKey ? '✅ Configurada' : '❌ Não configurada'}\n`;
+            result += `Client ID: ${hasClientId ? '✅ Configurado' : '❌ Não configurado'}\n`;
+
+            if (hasApiKey && hasClientId) {
+                updateStatus('Configurações OK!', 'success');
+                addResult('Configurações', result, 'success');
+            } else {
+                updateStatus('Configurações incompletas', 'error');
+                addResult('Configurações', result, 'error');
+            }
+        }
+
+        function testGoogleAPI() {
+            updateStatus('Testando carregamento da Google API...', 'info');
+
+            if (typeof gapi !== 'undefined') {
+                updateStatus('Google API carregada!', 'success');
+                addResult('Google API', '✅ API do Google carregada com sucesso', 'success');
+            } else {
+                updateStatus('Erro: Google API não carregou', 'error');
+                addResult('Google API', '❌ Falha ao carregar API do Google', 'error');
+            }
+        }
+
+        function testAuth() {
+            updateStatus('Testando autenticação...', 'info');
+
+            if (typeof gapi === 'undefined') {
+                updateStatus('Erro: Google API não carregada', 'error');
+                return;
+            }
+
+            gapi.load('client:auth2', function() {
+                gapi.client.init({
+                    apiKey: GOOGLE_CONFIG.API_KEY,
+                    clientId: GOOGLE_CONFIG.CLIENT_ID,
+                    discoveryDocs: ["https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest"],
+                    scope: "https://www.googleapis.com/auth/calendar.events"
+                }).then(function() {
+                    updateStatus('Autenticação inicializada!', 'success');
+                    addResult('Autenticação', '✅ Cliente OAuth inicializado com sucesso', 'success');
+
+                    // Verificar status de login
+                    const authInstance = gapi.auth2.getAuthInstance();
+                    const isSignedIn = authInstance.isSignedIn.get();
+                    addResult('Status de Login', `Usuário ${isSignedIn ? 'conectado' : 'não conectado'}`, isSignedIn ? 'success' : 'info');
+
+                }).catch(function(error) {
+                    updateStatus('Erro na autenticação', 'error');
+                    addResult('Autenticação', `❌ Erro: ${error.details || error.message}`, 'error');
+                });
+            });
+        }
+
+        function testCalendarAccess() {
+            updateStatus('Testando acesso ao Calendar...', 'info');
+
+            if (typeof gapi === 'undefined') {
+                updateStatus('Erro: Google API não carregada', 'error');
+                return;
+            }
+
+            const authInstance = gapi.auth2.getAuthInstance();
+            if (!authInstance.isSignedIn.get()) {
+                updateStatus('Usuário não autenticado', 'error');
+                addResult('Acesso ao Calendar', '❌ Usuário precisa se autenticar primeiro', 'error');
+                return;
+            }
+
+            gapi.client.calendar.events.list({
+                'calendarId': 'primary',
+                'timeMin': new Date().toISOString(),
+                'showDeleted': false,
+                'singleEvents': true,
+                'maxResults': 5,
+                'orderBy': 'startTime'
+            }).then(function(response) {
+                const events = response.result.items;
+                updateStatus('Acesso ao Calendar OK!', 'success');
+                addResult('Acesso ao Calendar', `✅ Sucesso! Encontrados ${events.length} eventos futuros`, 'success');
+            }).catch(function(error) {
+                updateStatus('Erro no acesso ao Calendar', 'error');
+                addResult('Acesso ao Calendar', `❌ Erro: ${error.result?.error?.message || error.message}`, 'error');
+            });
+        }
+
+        window.onload = function() {
+            updateStatus('Teste inicializado. Clique nos botões para testar cada funcionalidade.', 'info');
+        };
+    </script>
+</body>
+</html>

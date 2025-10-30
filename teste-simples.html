@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Simples</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 40px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+        h1 { margin-bottom: 20px; }
+        .status { font-size: 18px; margin: 20px 0; }
+        .success { color: #4CAF50; }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background: #4CAF50;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin: 10px;
+            transition: background 0.3s;
+        }
+        .btn:hover { background: #45a049; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Ink Agenda Pro</h1>
+        <p class="status success">✅ Servidor funcionando perfeitamente!</p>
+        <p>Esta é uma página de teste simples para verificar se o servidor local está funcionando.</p>
+
+        <div style="margin: 30px 0;">
+            <a href="index.html" class="btn">📱 Abrir Aplicação Completa</a>
+            <a href="teste.html" class="btn">🧪 Abrir Teste do Google Calendar</a>
+        </div>
+
+        <div style="margin-top: 40px; font-size: 14px; opacity: 0.8;">
+            <p><strong>Servidor:</strong> Python HTTP Server</p>
+            <p><strong>Porta:</strong> 3000</p>
+            <p><strong>Data/Hora:</strong> <span id="datetime"></span></p>
+        </div>
+    </div>
+
+    <script>
+        // Atualizar data/hora
+        function updateDateTime() {
+            const now = new Date();
+            document.getElementById('datetime').textContent =
+                now.toLocaleString('pt-BR');
+        }
+
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+
+        // Verificar se estamos no localhost
+        if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+            document.querySelector('.status').textContent = '⚠️ Atenção: Você não está no localhost!';
+            document.querySelector('.status').className = 'status';
+        }
+    </script>
+</body>
+</html>
